@@ -3,40 +3,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Симулятор Самоедов</title>
+<title>Симулятор Самоедов: Ремонт</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; user-select: none; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
   #game { position: fixed; inset: 0; }
   canvas { display: block; }
 
+  /* HUD */
   #hud { position: fixed; top: 10px; left: 10px; color: #fff; font-size: 14px; text-shadow: 0 0 4px #000; pointer-events: none; z-index: 10; }
   .bar { width: 140px; height: 12px; background: rgba(0,0,0,0.5); border: 1px solid #fff; border-radius: 6px; overflow: hidden; margin-bottom: 4px; }
   .bar-fill { height: 100%; background: #44ff44; transition: width 0.1s; }
   #speedText { font-size: 18px; font-weight: bold; }
 
+  /* Мини-карта */
   #minimap { position: fixed; top: 10px; right: 10px; width: 100px; height: 100px; background: rgba(0,0,0,0.5); border: 2px solid #fff; border-radius: 8px; z-index: 10; }
   #minimap canvas { width: 100%; height: 100%; border-radius: 6px; }
 
-  .stick-zone { position: fixed; bottom: 20px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4); touch-action: none; z-index: 20; }
-  #leftStick { left: 20px; }
-  #rightStick { right: 20px; }
-  .stick-knob { position: absolute; width: 50px; height: 50px; left: 35px; top: 35px; border-radius: 50%; background: rgba(255,255,255,0.7); pointer-events: none; }
+  /* Общий джойстик */
+  #joystick { position: fixed; bottom: 30px; left: 30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4); display: none; z-index: 20; }
+  #joyKnob { position: absolute; width: 50px; height: 50px; left: 35px; top: 35px; border-radius: 50%; background: rgba(255,255,255,0.7); pointer-events: none; }
 
-  #contextBtns { position: fixed; bottom: 160px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 90vw; z-index: 30; }
-  .ctx-btn { padding: 12px 20px; background: rgba(0,150,0,0.85); color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 16px; font-weight: bold; }
-  .ctx-btn.red { background: rgba(200,0,0,0.85); }
+  /* Кнопка встать/сесть */
+  #btnStand { position: fixed; bottom: 30px; right: 30px; width: 80px; height: 80px; border-radius: 50%; background: rgba(200,50,50,0.8); border: 2px solid #fff; color: #fff; font-weight: bold; font-size: 14px; z-index: 20; display: none; }
 
+  /* Кнопки управления самолетом */
+  #flightControls { position: fixed; bottom: 30px; right: 30px; display: grid; grid-template-columns: 60px 60px; gap: 10px; z-index: 20; display: none; }
+  .fc-btn { width: 60px; height: 60px; border-radius: 12px; background: rgba(0,0,0,0.6); border: 2px solid #fff; color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; user-select: none; }
+  
+  #throttle { position: fixed; bottom: 110px; right: 30px; width: 130px; height: 40px; background: rgba(0,0,0,0.6); border: 2px solid #fff; border-radius: 20px; z-index: 20; display: none; overflow: hidden; }
+  #throttleFill { height: 100%; width: 50%; background: #44aa44; }
+
+  /* Контекстные кнопки */
+  #contextBtns { position: fixed; bottom: 160px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; z-index: 30; }
+  .ctx-btn { padding: 12px 20px; background: rgba(0,150,0,0.9); color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 16px; font-weight: bold; }
+
+  /* Инфо о пассажирах */
   #passengerInfo { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 12px; text-shadow: 0 0 4px #000; text-align: center; pointer-events: none; z-index: 10; white-space: pre-line; }
 
-  #msg { position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 24px; font-weight: bold; text-shadow: 0 0 8px #000; opacity: 0; transition: opacity 0.3s; pointer-events: none; text-align: center; z-index: 40; }
+  /* Сообщения */
+  #msg { position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 24px; font-weight: bold; text-shadow: 0 0 8px #000; opacity: 0; transition: opacity 0.3s; pointer-events: none; text-align: center; z-index: 40; }
   #msg.show { opacity: 1; }
 
-  #start { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; z-index: 100; }
-  #start h1 { font-size: 28px; margin-bottom: 20px; text-align: center; }
-  #start button { padding: 20px 40px; font-size: 20px; background: #44aa44; color: #fff; border: none; border-radius: 12px; font-weight: bold; }
-  #start p { margin-top: 20px; font-size: 14px; opacity: 0.7; text-align: center; max-width: 300px; }
-  #errorLog { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,0,0,0.9); color: #fff; font-size: 14px; padding: 10px; z-index: 999; display: none; word-wrap: break-word; }
+  /* Старт */
+  #start { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; z-index: 100; }
+  #start button { padding: 20px 40px; font-size: 20px; background: #44aa44; color: #fff; border: none; border-radius: 12px; font-weight: bold; margin-top: 20px; }
 </style>
 </head>
 <body>
@@ -50,236 +61,425 @@
 
 <div id="minimap"><canvas id="minimapCanvas" width="200" height="200"></canvas></div>
 
-<div class="stick-zone" id="leftStick"><div class="stick-knob" id="leftKnob"></div></div>
-<div class="stick-zone" id="rightStick"><div class="stick-knob" id="rightKnob"></div></div>
+<!-- Для ходьбы по салону -->
+<div id="joystick"><div id="joyKnob"></div></div>
+<button id="btnStand">Встать</button>
+
+<!-- Для полета -->
+<div id="flightControls">
+  <div class="fc-btn" id="fcUp">↑</div>
+  <div class="fc-btn" id="fcDown">↓</div>
+  <div class="fc-btn" id="fcLeft">←</div>
+  <div class="fc-btn" id="fcRight">→</div>
+</div>
+<div id="throttle"><div id="throttleFill"></div></div>
 
 <div id="contextBtns"></div>
 <div id="passengerInfo"></div>
 <div id="msg"></div>
 
 <div id="start">
-  <h1>🐕✈️<br>Симулятор Самоедов</h1>
-  <button id="startBtn">НАЧАТЬ ПОЛЁТ</button>
-  <p>Левый стик — тангаж/крен<br>Правый стик — рыскание/тяга</p>
+  <h1>🐕✈️<br>Симулятор Самоедов 2.0</h1>
+  <p style="margin-top:20px; text-align:center; max-width:300px; opacity:0.8;">
+    Сядь за штурвал, взлети, а затем встань и проверь салон. Корми самоедов и чини поломки!
+  </p>
+  <button id="startBtn">НАЧАТЬ СМЕНУ</button>
 </div>
 
-<div id="errorLog"></div>
-
-<!-- Загружаем Three.js -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
-// Показываем ошибки на экране
-window.onerror = function(msg, url, line) {
-  const el = document.getElementById('errorLog');
-  el.style.display = 'block';
-  el.innerText = "ОШИБКА: " + msg + " (строка " + line + ")";
-};
-
-if (typeof THREE === 'undefined') {
-  document.getElementById('errorLog').style.display = 'block';
-  document.getElementById('errorLog').innerText = "ОШИБКА: Three.js не загрузился! Проверьте интернет.";
-  throw new Error("Three.js is not defined");
-}
-
+// ==========================================
+// 1. СОСТОЯНИЕ И НАСТРОЙКИ
+// ==========================================
 const state = {
-  fuel: 100, speed: 0, started: false, hasFood: false,
+  fuel: 100,
+  speed: 0,
+  started: false,
+  isSeated: true, // В кресле или ходит
+  hasFood: false,
   passengers: [],
+  brokenItems: [], // Сломанные вещи для починки
   weather: { rain: false, turbulence: 0 },
   rotation: { pitch: 0, roll: 0, yaw: 0 },
   time: 0,
 };
 
+// ==========================================
+// 2. ИНИЦИАЛИЗАЦИЯ THREE.JS
+// ==========================================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87CEEB);
-scene.fog = new THREE.Fog(0x87CEEB, 200, 800);
+scene.fog = new THREE.Fog(0x87CEEB, 100, 500);
 
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 document.getElementById('game').appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const sun = new THREE.DirectionalLight(0xffffff, 0.8);
-sun.position.set(100, 200, 100);
+// Свет
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6);
+sun.position.set(10, 20, 10);
 scene.add(sun);
 
+// ==========================================
+// 3. МИР (Земля и Аэропорты)
+// ==========================================
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: 0x3a8a3a }));
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-for (let i = 0; i < 30; i++) {
-  const size = 20 + Math.random() * 50;
-  const hill = new THREE.Mesh(new THREE.ConeGeometry(size, size * 1.5, 5), new THREE.MeshLambertMaterial({ color: 0x2a6a2a }));
-  hill.position.set((Math.random() - 0.5) * 2000, size * 0.75, (Math.random() - 0.5) * 2000);
-  scene.add(hill);
-}
-
-const startPad = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 1, 16), new THREE.MeshLambertMaterial({ color: 0x555555 }));
+const startPad = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 1, 16), new THREE.MeshLambertMaterial({ color: 0x444444 }));
 startPad.position.set(0, 0.5, 0);
 scene.add(startPad);
 
-const destPad = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 1, 16), new THREE.MeshLambertMaterial({ color: 0xffaa00 }));
-destPad.position.set(0, 0.5, -600);
+const destPad = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 1, 16), new THREE.MeshLambertMaterial({ color: 0xffaa00 }));
+destPad.position.set(0, 0.5, -800);
 scene.add(destPad);
-const DESTINATION = new THREE.Vector3(0, 0, -600);
+const DESTINATION = new THREE.Vector3(0, 0, -800);
 
+// ==========================================
+// 4. САМОЛЕТ И САЛОН
+// ==========================================
 const aircraft = new THREE.Group();
-aircraft.position.set(0, 5, 0);
+aircraft.position.set(0, 1, 0); // На земле
 scene.add(aircraft);
 
-const cockpitMat = new THREE.MeshLambertMaterial({ color: 0x333333, side: THREE.DoubleSide });
-const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 0.15), cockpitMat);
-panel.position.set(0, -0.5, -1.0); aircraft.add(panel);
+// Кабина (вид от первого лица)
+const cockpitMat = new THREE.MeshLambertMaterial({ color: 0x222222, side: THREE.DoubleSide });
+const panel = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 0.1), cockpitMat);
+panel.position.set(0, -0.4, -1.0); aircraft.add(panel);
 
-const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), cockpitMat);
-pillarL.position.set(-1.0, 0, -1.0); aircraft.add(pillarL);
-const pillarR = pillarL.clone(); pillarR.position.x = 1.0; aircraft.add(pillarR);
-
-const wingMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
-const wingL = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.05, 0.8), wingMat);
-wingL.position.set(-2.0, -0.6, -0.3); aircraft.add(wingL);
+// Крылья
+const wingMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+const wingL = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.05, 1.0), wingMat);
+wingL.position.set(-2.0, -0.6, -0.5); aircraft.add(wingL);
 const wingR = wingL.clone(); wingR.position.x = 2.0; aircraft.add(wingR);
 
+// Пропеллер
 const propGroup = new THREE.Group();
-propGroup.position.set(0, -0.2, -2.0); aircraft.add(propGroup);
-const propBlade = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.05), new THREE.MeshLambertMaterial({ color: 0x222222 }));
+propGroup.position.set(0, -0.2, -1.5); aircraft.add(propGroup);
+const propBlade = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.05), new THREE.MeshLambertMaterial({ color: 0x222222 }));
 propGroup.add(propBlade);
 
-camera.position.set(0, 0, 0);
-aircraft.add(camera);
-camera.rotation.order = 'YXZ';
+// Стены салона (визуальные границы для ходьбы)
+const salonFloor = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 8), new THREE.MeshLambertMaterial({ color: 0x555555 }));
+salonFloor.position.set(0, -0.9, 3);
+aircraft.add(salonFloor);
 
+const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2, 8), new THREE.MeshLambertMaterial({ color: 0x999999 }));
+wallL.position.set(-2, 0, 3); aircraft.add(wallL);
+const wallR = wallL.clone(); wallR.position.x = 2; aircraft.add(wallR);
+
+// ==========================================
+// 5. САМОЕДЫ
+// ==========================================
 function createSamoyed(offset) {
   const dog = new THREE.Group();
-  const bodyMat = new THREE.MeshLambertMaterial({ color: 0xf5f5f5 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), bodyMat); dog.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), bodyMat); head.position.set(0, 0.4, 0.35); dog.add(head);
-  const earGeo = new THREE.ConeGeometry(0.12, 0.25, 4);
-  const earL = new THREE.Mesh(earGeo, bodyMat); earL.position.set(-0.18, 0.65, 0.35); earL.rotation.z = 0.2; dog.add(earL);
-  const earR = earL.clone(); earR.position.x = 0.18; earR.rotation.z = -0.2; dog.add(earR);
+  const bodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), bodyMat); dog.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), bodyMat); head.position.set(0, 0.3, 0.3); dog.add(head);
+  
+  const earGeo = new THREE.ConeGeometry(0.1, 0.2, 4);
+  const earL = new THREE.Mesh(earGeo, bodyMat); earL.position.set(-0.15, 0.5, 0.3); earL.rotation.z = 0.2; dog.add(earL);
+  const earR = earL.clone(); earR.position.x = 0.15; earR.rotation.z = -0.2; dog.add(earR);
+
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), eyeMat); eyeL.position.set(-0.1, 0.45, 0.6); dog.add(eyeL);
-  const eyeR = eyeL.clone(); eyeR.position.x = 0.1; dog.add(eyeR);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat); nose.position.set(0, 0.35, 0.62); dog.add(nose);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 5, 5), eyeMat); eyeL.position.set(-0.08, 0.35, 0.5); dog.add(eyeL);
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.08; dog.add(eyeR);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 5), eyeMat); nose.position.set(0, 0.25, 0.52); dog.add(nose);
+
   dog.position.copy(offset);
-  dog.userData = { hunger: 20 + Math.random() * 20, anger: 0, fighting: false, basePos: offset.clone() };
+  dog.userData = { hunger: 30, anger: 0, fighting: false, basePos: offset.clone() };
   return dog;
 }
 
 const salonGroup = new THREE.Group();
-salonGroup.position.set(0, 0, 1.5);
+salonGroup.position.set(0, -0.4, 2.0); 
 aircraft.add(salonGroup);
 
-const samoyedOffsets = [ new THREE.Vector3(-0.6, 0.3, 0.5), new THREE.Vector3(0.6, 0.3, 0.5), new THREE.Vector3(0, 0.3, 1.2) ];
+// Сажаем трех собак
+const samoyedOffsets = [ new THREE.Vector3(-1.2, 0.3, 0), new THREE.Vector3(1.2, 0.3, 1), new THREE.Vector3(-1.2, 0.3, 2) ];
 samoyedOffsets.forEach(off => {
   const dog = createSamoyed(off);
   salonGroup.add(dog);
   state.passengers.push(dog);
 });
 
+// ==========================================
+// 6. КОНТЕЙНЕР С ЕДОЙ И СЛОМАННЫЕ ВЕЩИ
+// ==========================================
 const foodContainer = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), new THREE.MeshLambertMaterial({ color: 0x888888 }));
-foodContainer.position.set(1.2, 0.2, 1.5); aircraft.add(foodContainer);
+foodContainer.position.set(1.5, -0.2, 0); 
+aircraft.add(foodContainer);
 
 const foodInHand = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), new THREE.MeshLambertMaterial({ color: 0xaa5522 }));
-foodInHand.visible = false; foodInHand.position.set(0.5, -0.4, -0.5); camera.add(foodInHand);
+foodInHand.visible = false; 
+foodInHand.position.set(0.3, -0.3, -0.5); 
+camera.add(foodInHand);
 
-const rainGeo = new THREE.BufferGeometry();
-const rainPositions = new Float32Array(200 * 3);
-for (let i = 0; i < 600; i += 3) { rainPositions[i] = (Math.random() - 0.5) * 40; rainPositions[i+1] = Math.random() * 40; rainPositions[i+2] = (Math.random() - 0.5) * 40; }
-rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xaaccff, size: 0.1, transparent: true, opacity: 0.7 }));
-rain.visible = false; scene.add(rain);
+// Сломанная полка (нужно починить)
+const brokenShelf = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.8), new THREE.MeshLambertMaterial({ color: 0xaa3333 }));
+brokenShelf.position.set(-1.5, -0.6, 4);
+brokenShelf.rotation.z = 0.3;
+aircraft.add(brokenShelf);
+state.brokenItems.push({ mesh: brokenShelf, fixed: false, type: 'shelf', pos: new THREE.Vector3(-1.5, -0.6, 4) });
 
-const leftStick = { x: 0, y: 0 }; const rightStick = { x: 0, y: 0 };
-function setupStick(zoneId, knobId, target) {
-  const zone = document.getElementById(zoneId); const knob = document.getElementById(knobId);
-  let touchId = null; const maxR = 50;
-  zone.addEventListener('touchstart', e => { e.preventDefault(); if (touchId === null) touchId = e.changedTouches[0].identifier; }, { passive: false });
-  zone.addEventListener('touchmove', e => {
+// ==========================================
+// 7. УПРАВЛЕНИЕ (Джойстики и кнопки)
+// ==========================================
+const joyInput = { x: 0, y: 0 };
+
+// Функция настройки джойстика
+function setupJoystick(zoneId, knobId, target, isPointerEvent) {
+  const zone = document.getElementById(zoneId); 
+  const knob = document.getElementById(knobId);
+  let activeId = null; const maxR = 50;
+
+  const start = (e) => {
+    if (e.pointerId !== undefined && activeId !== null) return;
+    activeId = e.pointerId !== undefined ? e.pointerId : e.touches[0].identifier;
+    if (e.pointerId !== undefined && zone.setPointerCapture) zone.setPointerCapture(e.pointerId);
+  };
+
+  const move = (e) => {
     e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.identifier !== touchId) continue;
-      const rect = zone.getBoundingClientRect();
-      let dx = t.clientX - (rect.left + rect.width / 2); let dy = t.clientY - (rect.top + rect.height / 2);
-      const len = Math.hypot(dx, dy); if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      target.x = dx / maxR; target.y = -dy / maxR;
+    let clientX, clientY, id;
+    
+    if (e.touches) {
+      const touch = Array.from(e.touches).find(t => t.identifier === activeId);
+      if (!touch) return;
+      clientX = touch.clientX; clientY = touch.clientY; id = touch.identifier;
+    } else {
+      if (e.pointerId !== activeId) return;
+      clientX = e.clientX; clientY = e.clientY; id = e.pointerId;
     }
-  }, { passive: false });
-  function end(e) { for (const t of e.changedTouches) { if (t.identifier === touchId) { touchId = null; knob.style.transform = 'translate(0,0)'; target.x = 0; target.y = 0; } } }
-  zone.addEventListener('touchend', end); zone.addEventListener('touchcancel', end);
-}
-setupStick('leftStick', 'leftKnob', leftStick); setupStick('rightStick', 'rightKnob', rightStick);
 
-const contextBtns = document.getElementById('contextBtns'); const messageEl = document.getElementById('msg'); const passengerInfoEl = document.getElementById('passengerInfo');
-function showMessage(text, duration = 1500) { messageEl.textContent = text; messageEl.classList.add('show'); setTimeout(() => messageEl.classList.remove('show'), duration); }
+    const rect = zone.getBoundingClientRect();
+    let dx = clientX - (rect.left + rect.width / 2); 
+    let dy = clientY - (rect.top + rect.height / 2);
+    const len = Math.hypot(dx, dy); 
+    if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
+    
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    target.x = dx / maxR; 
+    target.y = -dy / maxR;
+  };
+
+  const end = (e) => {
+    let id;
+    if (e.touches) {
+      id = activeId; // если touchend, то touches уже пуст
+    } else {
+      id = e.pointerId;
+    }
+    if (id === activeId || e.touches) {
+      activeId = null; 
+      knob.style.transform = 'translate(0,0)'; 
+      target.x = 0; target.y = 0;
+    }
+  };
+
+  if (isPointerEvent) {
+    zone.addEventListener('pointerdown', start);
+    zone.addEventListener('pointermove', move);
+    zone.addEventListener('pointerup', end);
+    zone.addEventListener('pointercancel', end);
+  } else {
+    zone.addEventListener('touchstart', start, {passive: false});
+    zone.addEventListener('touchmove', move, {passive: false});
+    zone.addEventListener('touchend', end);
+    zone.addEventListener('touchcancel', end);
+  }
+}
+
+// Инициализация джойстика для ходьбы (появляется когда встаешь)
+setupJoystick('joystick', 'joyKnob', joyInput, true);
+
+// Обработка кнопок полета (Вверх, Вниз, Влево, Вправо)
+const flightBtns = { up: false, down: false, left: false, right: false };
+function bindFlightBtn(id, key) {
+  const btn = document.getElementById(id);
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); flightBtns[key] = true; });
+  btn.addEventListener('pointerup', (e) => { e.preventDefault(); flightBtns[key] = false; });
+  btn.addEventListener('pointercancel', () => flightBtns[key] = false);
+  btn.addEventListener('pointerleave', () => flightBtns[key] = false);
+}
+bindFlightBtn('fcUp', 'up');
+bindFlightBtn('fcDown', 'down');
+bindFlightBtn('fcLeft', 'left');
+bindFlightBtn('fcRight', 'right');
+
+// Газ
+const throttleEl = document.getElementById('throttle');
+let throttleVal = 0.2;
+function updateThrottle(e) {
+  const rect = throttleEl.getBoundingClientRect();
+  let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  let x = clientX - rect.left;
+  x = Math.max(0, Math.min(x, rect.width));
+  throttleVal = x / rect.width;
+  document.getElementById('throttleFill').style.width = (throttleVal * 100) + '%';
+}
+throttleEl.addEventListener('pointerdown', (e) => { e.preventDefault(); updateThrottle(e); throttleEl.setPointerCapture(e.pointerId); });
+throttleEl.addEventListener('pointermove', (e) => { if(e.buttons) updateThrottle(e); });
+
+// ==========================================
+// 8. КНОПКА ВСТАТЬ/СЕСТЬ И КОНТЕКСТ
+// ==========================================
+const btnStand = document.getElementById('btnStand');
+const joystickUI = document.getElementById('joystick');
+const flightUI = document.getElementById('flightControls');
+const throttleUI = document.getElementById('throttle');
+
+btnStand.addEventListener('click', () => {
+  state.isSeated = !state.isSeated;
+  if (state.isSeated) {
+    btnStand.innerText = 'Встать';
+    joystickUI.style.display = 'none';
+    flightUI.style.display = 'grid';
+    throttleUI.style.display = 'block';
+    // Возвращаем камеру в кабину
+    camera.position.set(0, 0, 0);
+    showMsg('Вы сели за штурвал');
+  } else {
+    btnStand.innerText = 'Сесть';
+    joystickUI.style.display = 'block';
+    flightUI.style.display = 'none';
+    throttleUI.style.display = 'none';
+    // Перемещаем камеру в салон (позади кресла)
+    camera.position.set(0, 0, 1.5);
+    showMsg('Вы встали. Идите к самоедам.');
+  }
+  buildContextButtons();
+});
+
+// Кнопки контекста
+const contextBtns = document.getElementById('contextBtns'); 
+const msgEl = document.getElementById('msg'); 
+function showMsg(text, dur = 2000) { 
+  msgEl.textContent = text; 
+  msgEl.classList.add('show'); 
+  setTimeout(() => msgEl.classList.remove('show'), dur); 
+}
 
 function buildContextButtons() {
-  contextBtns.innerHTML = ''; const btns = [];
-  if (!state.hasFood) btns.push({ text: '🥫 Взять еду', action: () => { state.hasFood = true; foodInHand.visible = true; showMessage('Взяли еду'); } });
-  if (state.hasFood) { const hungry = state.passengers.find(p => p.userData.hunger > 30); if (hungry) btns.push({ text: '🍖 Покормить', action: () => { hungry.userData.hunger = Math.max(0, hungry.userData.hunger - 50); hungry.userData.anger = Math.max(0, hungry.userData.anger - 25); state.hasFood = false; foodInHand.visible = false; showMessage('Самоед покормлен!'); } }); }
-  const fighter = state.passengers.find(p => p.userData.fighting); if (fighter) btns.push({ text: '🧘 Успокоить', red: true, action: () => { fighter.userData.anger = Math.max(0, fighter.userData.anger - 50); fighter.userData.fighting = false; showMessage('Самоед успокоен'); } });
-  if (state.fuel < 30) btns.push({ text: '⛽ Заправить', action: () => { state.fuel = 100; showMessage('Бак заправлен!'); } });
-  btns.forEach(b => { const btn = document.createElement('button'); btn.className = 'ctx-btn' + (b.red ? ' red' : ''); btn.textContent = b.text; btn.addEventListener('touchstart', e => { e.preventDefault(); b.action(); }, { passive: false }); btn.addEventListener('click', b.action); contextBtns.appendChild(btn); });
-}
+  contextBtns.innerHTML = ''; 
+  const btns = [];
+  
+  if (!state.isSeated) {
+    // Логика для режима ходьбы
+    // Взятие еды (если рядом с контейнером)
+    const distToFood = camera.position.distanceTo(foodContainer.position);
+    if (distToFood < 2 && !state.hasFood) {
+      btns.push({ text: '🥫 Взять еду', action: () => { 
+        state.hasFood = true; 
+        foodInHand.visible = true; 
+        showMsg('Взяли еду'); 
+      }});
+    }
 
-const minimapCanvas = document.getElementById('minimapCanvas'); const minimapCtx = minimapCanvas.getContext('2d');
-function drawMinimap() {
-  const w = minimapCanvas.width, h = minimapCanvas.height; minimapCtx.fillStyle = 'rgba(0,0,0,0.4)'; minimapCtx.fillRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2, scale = 0.15;
-  minimapCtx.fillStyle = '#888'; minimapCtx.beginPath(); minimapCtx.arc(cx + (0 - aircraft.position.x) * scale, cy + (0 - aircraft.position.z) * scale, 6, 0, Math.PI * 2); minimapCtx.fill();
-  minimapCtx.fillStyle = '#ffaa00'; minimapCtx.beginPath(); minimapCtx.arc(cx + (DESTINATION.x - aircraft.position.x) * scale, cy + (DESTINATION.z - aircraft.position.z) * scale, 8, 0, Math.PI * 2); minimapCtx.fill();
-  minimapCtx.strokeStyle = '#ffaa00'; minimapCtx.lineWidth = 2; minimapCtx.beginPath(); minimapCtx.moveTo(cx + (0 - aircraft.position.x) * scale, cy + (0 - aircraft.position.z) * scale); minimapCtx.lineTo(cx + (DESTINATION.x - aircraft.position.x) * scale, cy + (DESTINATION.z - aircraft.position.z) * scale); minimapCtx.stroke();
-  minimapCtx.fillStyle = '#00ff00'; minimapCtx.beginPath(); minimapCtx.moveTo(cx, cy - 8); minimapCtx.lineTo(cx - 5, cy + 6); minimapCtx.lineTo(cx + 5, cy + 6); minimapCtx.closePath(); minimapCtx.fill();
-}
+    // Кормление (если есть еда и рядом голодный самоед)
+    if (state.hasFood) {
+      let hungryDog = null;
+      state.passengers.forEach(dog => {
+        if (camera.position.distanceTo(dog.position) < 2 && dog.userData.hunger > 20) hungryDog = dog;
+      });
+      if (hungryDog) {
+        btns.push({ text: '🍖 Покормить', action: () => { 
+          hungryDog.userData.hunger = Math.max(0, hungryDog.userData.hunger - 50); 
+          hungryDog.userData.anger = Math.max(0, hungryDog.userData.anger - 20); 
+          state.hasFood = false; 
+          foodInHand.visible = false; 
+          showMsg('Самоед покормлен!'); 
+        }});
+      }
+    }
 
-const clock = new THREE.Clock();
-function updateFlight(dt) {
-  if (!state.started) return;
-  const pitchInput = leftStick.y, rollInput = leftStick.x, yawInput = rightStick.x, throttleInput = rightStick.y;
-  if (state.fuel > 0) { state.fuel -= 0.5 * Math.max(0, throttleInput + 0.3) * dt; if (state.fuel <= 0) { state.fuel = 0; showMessage('💥 Топливо кончилось!', 3000); } }
-  if (state.fuel > 0) { state.speed += (throttleInput * 20 - 5) * dt; state.speed = Math.max(0, Math.min(60, state.speed)); } else state.speed = Math.max(0, state.speed - 10 * dt);
-  state.rotation.pitch += pitchInput * 1.5 * dt; state.rotation.roll += rollInput * 2.0 * dt; state.rotation.yaw += yawInput * 1.0 * dt;
-  state.rotation.pitch = Math.max(-0.5, Math.min(0.5, state.rotation.pitch)); state.rotation.roll = Math.max(-1.2, Math.min(1.2, state.rotation.roll));
-  aircraft.rotation.set(state.rotation.pitch, state.rotation.yaw, state.rotation.roll, 'YXZ');
-  const forward = new THREE.Vector3(0, 0, -1).applyEuler(aircraft.rotation); aircraft.position.addScaledVector(forward, state.speed * dt);
-  if (state.fuel <= 0) aircraft.position.y -= 9.8 * dt * 0.5; else aircraft.position.y += (state.speed * 0.1 - 1) * dt;
-  if (aircraft.position.y < 1) { aircraft.position.y = 1; if (state.speed > 10) { showMessage('💥 Жёсткая посадка!'); state.speed *= 0.5; } }
-  propGroup.rotation.z += (state.speed * 2 + 2) * dt;
-  if (aircraft.position.distanceTo(DESTINATION) < 40 && state.speed < 15) { showMessage('🎉 Рейс завершён!'); state.started = false; }
-  if (state.weather.turbulence > 0) { camera.position.x = (Math.random() - 0.5) * state.weather.turbulence * 0.05; camera.position.y = (Math.random() - 0.5) * state.weather.turbulence * 0.05; }
-}
+    // Успокоение (если рядом дерущийся)
+    let fightingDog = null;
+    state.passengers.forEach(dog => {
+      if (camera.position.distanceTo(dog.position) < 2.5 && dog.userData.fighting) fightingDog = dog;
+    });
+    if (fightingDog) {
+      btns.push({ text: '🧘 Успокоить', red: true, action: () => { 
+        fightingDog.userData.anger = Math.max(0, fightingDog.userData.anger - 50); 
+        fightingDog.userData.fighting = false; 
+        showMsg('Самоед успокоен'); 
+      }});
+    }
 
-function updatePassengers(dt) {
-  let angerDisplay = '';
-  state.passengers.forEach((dog, i) => {
-    const u = dog.userData; u.hunger = Math.min(100, u.hunger + 2 * dt);
-    if (u.hunger > 50) u.anger = Math.min(100, u.anger + (u.hunger - 50) * 0.1 * dt);
-    if (u.anger > 90 && !u.fighting) { u.fighting = true; showMessage(`🥊 Самоед #${i+1} взбесился!`); }
-    if (u.fighting) { dog.position.x = u.basePos.x + (Math.random() - 0.5) * 0.2; dog.position.y = u.basePos.y + (Math.random() - 0.5) * 0.1; } else dog.position.lerp(u.basePos, dt * 5);
-    dog.children[0].material.color.setHSL(0, u.anger / 100 * 0.5, 0.92 - u.anger / 100 * 0.2);
-    angerDisplay += `#${i+1}: 🍖${Math.round(u.hunger)} 😡${Math.round(u.anger)}${u.fighting ? ' 🥊' : ''}\n`;
+    // Починка (если рядом сломанный объект)
+    state.brokenItems.forEach(item => {
+      if (!item.fixed && camera.position.distanceTo(item.pos) < 2.5) {
+        btns.push({ text: '🔧 Починить', action: () => { 
+          item.fixed = true; 
+          item.mesh.rotation.z = 0; 
+          item.mesh.material.color.setHex(0x44aa44); 
+          showMsg('Полка починена!'); 
+        }});
+      }
+    });
+  } else {
+    // В кресле можно заправиться, если топливо мало
+    if (state.fuel < 30) {
+      btns.push({ text: '⛽ Заправить', action: () => { state.fuel = 100; showMsg('Бак заправлен!'); } });
+    }
+  }
+
+  btns.forEach(b => { 
+    const btn = document.createElement('button'); 
+    btn.className = 'ctx-btn' + (b.red ? ' red' : ''); 
+    btn.textContent = b.text; 
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); b.action(); });
+    contextBtns.appendChild(btn); 
   });
-  passengerInfoEl.innerText = angerDisplay;
-  state.time += dt;
-  if (!state.weather.rain && state.time > 20 && Math.random() < 0.01) { state.weather.rain = true; rain.visible = true; state.weather.turbulence = 1.0; showMessage('🌧 Начинается дождь!'); }
-  if (state.weather.rain) { const pos = rainGeo.attributes.position.array; for (let i = 1; i < pos.length; i += 3) { pos[i] -= 20 * dt; if (pos[i] < 0) pos[i] = 40; } rainGeo.attributes.position.needsUpdate = true; rain.position.copy(aircraft.position); }
 }
 
-function updateHUD() { document.getElementById('fuelFill').style.width = Math.max(0, state.fuel) + '%'; document.getElementById('speedText').textContent = Math.round(state.speed * 3.6) + ' км/ч'; }
+// ==========================================
+// 9. ЛОГИКА ИГРЫ (Полет, Ходьба, Пассажиры)
+// ==========================================
+const clock = new THREE.Clock();
 
-let ctxTimer = 0;
-function animate() {
-  requestAnimationFrame(animate); const dt = Math.min(clock.getDelta(), 0.1);
-  if (state.started) { updateFlight(dt); updatePassengers(dt); updateHUD(); drawMinimap(); ctxTimer += dt; if (ctxTimer > 0.5) { ctxTimer = 0; buildContextButtons(); } }
-  renderer.render(scene, camera);
-}
+function updateFlight(dt) {
+  // Если мы не в кресле, самолет не слушается (но летит по инерции)
+  if (!state.started) return;
 
-window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
-document.getElementById('startBtn').addEventListener('click', () => { document.getElementById('start').style.display = 'none'; state.started = true; state.flying = true; showMessage('✈️ Взлёт!', 2000); });
-animate();
-</script>
-</body>
-</html>
+  // Ввод с кнопок
+  let pitchInput = 0, rollInput = 0;
+  if (state.isSeated) {
+    if (flightBtns.up) pitchInput = 1;    // Нос вверх
+    if (flightBtns.down) pitchInput = -1; // Нос вниз
+    if (flightBtns.left) rollInput = 1;   // Крен влево
+    if (flightBtns.right) rollInput = -1; // Крен вправо
+  }
+
+  // Расход топлива
+  if (state.fuel > 0) { 
+    state.fuel -= 0.2 * throttleVal * dt; 
+    if (state.fuel <= 0) { state.fuel = 0; showMsg('💥 Топливо кончилось!', 3000); } 
+  }
+
+  // Скорость
+  let targetSpeed = 0;
+  if (state.fuel > 0) {
+      targetSpeed = throttleVal * 60; 
+      if (state.speed < 15 && aircraft.position.y > 2) targetSpeed += 15; 
+  }
+  state.speed += (targetSpeed - state.speed) * 0.5 * dt;
+
+  // Вращение (только если в кресле)
+  if (state.isSeated) {
+    state.rotation.pitch += pitchInput * 1.5 * dt;
+    state.rotation.roll += rollInput * 1.5 * dt;
+  } else {
+    // Автовыравнивание, если бросил штурвал
+    state.rotation.pitch = THREE.MathUtils.lerp(state.rotation.pitch, 0, dt * 1);
+    state.rotation.roll = THREE.MathUtils.lerp(state.rotation.roll, 0, dt * 1);
+  }
+
+  // Ограничения
+  state.rotation.pitch = Math.max(-0.8, Math.min(0.8, state.r
